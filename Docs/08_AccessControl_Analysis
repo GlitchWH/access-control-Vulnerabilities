@@ -1,1 +1,85 @@
+==================================================
+Access Control Lab 8: User ID Controlled by Request Parameter with Password Disclosure
+==================================================
 
+=======================
+WHAT THIS LAB IS ABOUT
+=======================
+
+The account page takes a user ID in the id parameter. It also prefills the password field with the user's current password,
+hidden behind a masked input.
+Changing the id to administrator shows the administrator's password in the page.
+
+Goal: retrieve the administrator's password, log in as administrator, and delete carlos.
+
+==============================
+HOW THE WEBSITE NORMALLY WORKS
+==============================
+
+Your account page shows your own details, including a password field that is filled in but masked.
+The masking hides the value from someone looking at the screen, but not from the HTML.
+
+=======================
+ WHAT IS THE PROBLEM
+=======================
+
+The server sends the password itself to the browser, inside the page's HTML.
+Because the id parameter is not checked for ownership, any logged-in user can request another user's page and read their password.
+
+===========================
+THREE THINGS TO UNDERSTAND
+===========================
+
+Masked input: A form field that hides typed characters on screen. It does not hide the value from the page source.
+Password disclosure: Sending a secret to the client when it is not needed, even if it is hidden from view.
+Missing ownership check: The same flaw as the earlier labs. The server returns the requested user's data without checking the requester.
+
+======================================
+THE ATTACK
+======================================
+
+Log in as wiener and request /my-account?id=administrator.
+The page includes the administrator's password in the value attribute of the password input.
+Log in as administrator with that password and delete carlos.
+
+============================
+HOW TO SOLVE IT MANUALLY
+============================
+
+Log in as wiener and open My account. Send the request to Burp Repeater.
+Change the id parameter to administrator and send it.
+In the response, find the password input and read its value attribute.
+Log out, log in as administrator with that password, and delete carlos.
+
+=========================
+WHAT THIS SCRIPT DOES
+=========================
+
+* It logs in as wiener, using the CSRF token from the login page.
+* It requests /my-account?id=administrator.
+* It extracts the password from the value attribute of the password input.
+* It logs in as administrator and sends a delete request for carlos.
+
+The delete URL in the script is a guess. Check it in Burp when you delete carlos in the browser.
+
+=============================
+WHY THIS HAPPENS
+=============================
+
+The application sends stored passwords to the client, and it lets any user request any account's page.
+Once both are true, a low-privilege user can read the administrator's password.
+
+=============================
+HOW TO PREVENT THIS
+=============================
+
+Never send passwords or password hashes to the client, even in hidden or masked fields.
+Check ownership on the server for every account page request.
+Let users change their password through a form that asks for the current value, rather than prefilling it.
+
+=============================
+ KEY POINTS TO REMEMBER
+=============================
+Masking a value on screen does not protect it from someone who reads the HTML.
+A secret sent to the client is a secret the client can read.
+Ownership checks and never returning credentials are both required.
