@@ -1,1 +1,82 @@
+==================================================
+Access Control Lab 9: Insecure Direct Object References
+==================================================
 
+=======================
+WHAT THIS LAB IS ABOUT
+=======================
+
+The live chat stores each transcript as a text file on the server, named with an incrementing number.
+Anyone can request these files by changing the number in the URL, including transcripts that belong to other users.
+
+Goal: find carlos's password in another user's chat transcript, then log in as carlos.
+
+==============================
+HOW THE WEBSITE NORMALLY WORKS
+==============================
+
+When you view your transcript, the browser requests a file such as /download-transcript/2.txt.
+The server returns that file, which contains your chat messages.
+
+=======================
+ WHAT IS THE PROBLEM
+=======================
+
+The transcript is identified only by a predictable number, and the server does not check that the file belongs to the requester.
+Changing the number to an earlier value returns someone else's transcript.
+
+===========================
+THREE THINGS TO UNDERSTAND
+===========================
+
+Insecure direct object reference (IDOR): Using a user-supplied identifier to fetch an object without checking access.
+Predictable identifier: An incrementing number is easy to guess, so every other record can be listed.
+Sensitive content in logs: A transcript can contain credentials that a user typed into the chat.
+
+======================================
+THE ATTACK
+======================================
+
+Open a transcript from the Live chat tab and note its URL, which ends in an incrementing number.
+Change the number to 1 and load the file.
+The transcript shows a message in which carlos gives his password.
+
+============================
+HOW TO SOLVE IT MANUALLY
+============================
+
+Select Live chat, send a message, and select View transcript.
+Change the filename in the URL to 1.txt and read the text.
+Find the password in the chat, then go to the main page and log in as carlos.
+
+=========================
+WHAT THIS SCRIPT DOES
+=========================
+
+* It loads the live chat page and prints any transcript link it finds, so you can confirm the URL format.
+* It requests transcripts 1 to 10 directly, skipping any that do not exist.
+* It prints each line that mentions a password, so you can read the credential.
+
+The script does not log in, since the solve is checked on the login itself, so you finish that in the browser.
+
+=============================
+WHY THIS HAPPENS
+=============================
+
+The server stores each user's files under predictable names and serves them to anyone who asks.
+Because the file name is the only control, one changed number exposes another user's private conversation.
+
+=============================
+HOW TO PREVENT THIS
+=============================
+
+Check on the server that the requested transcript belongs to the logged-in user before returning it.
+Use random, unguessable file names, and do not serve user data from static paths.
+Do not store passwords or other secrets in chat messages, and mask them in any log.
+
+=============================
+ KEY POINTS TO REMEMBER
+=============================
+Predictable identifiers are a direct route to other users' data.
+Ownership checks are needed on every object request, not only on the page that lists them.
+Logs and transcripts can leak credentials, so treat them as sensitive data.
