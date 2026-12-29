@@ -1,1 +1,82 @@
+==================================================
+Access Control Lab 10: URL-Based Access Control Can Be Circumvented
+==================================================
 
+=======================
+WHAT THIS LAB IS ABOUT
+=======================
+
+The admin panel at /admin is blocked by a front-end system when requested directly.
+The back-end application supports the X-Original-URL header, which overrides the path it actually processes.
+
+Goal: reach the admin panel through the header and delete the user carlos.
+
+==============================
+HOW THE WEBSITE NORMALLY WORKS
+==============================
+
+The front-end system checks the request path and forwards allowed requests to the back end.
+The back end then routes the request by its own path.
+
+=======================
+ WHAT IS THE PROBLEM
+=======================
+
+The two systems read the path from different places. The front end checks the request line, but the back end
+honours X-Original-URL. So a request to an allowed path can carry a blocked target in the header.
+
+===========================
+THREE THINGS TO UNDERSTAND
+===========================
+
+Front-end access control: A proxy or load balancer that blocks paths before they reach the application.
+X-Original-URL: A header some frameworks use to route requests. It is not a standard header for clients to set.
+Path disagreement: When two layers interpret the same request differently, one layer's checks can be skipped.
+
+======================================
+THE ATTACK
+======================================
+
+Request / with the header X-Original-URL set to /admin. The front end sees an allowed path.
+The back end routes the request to /admin, which has no access check.
+To delete carlos, send the header X-Original-URL: /admin/delete with ?username=carlos on the real query string.
+
+============================
+HOW TO SOLVE IT MANUALLY
+============================
+
+Request /admin directly and see the blocked response.
+In Burp Repeater, change the request line to / and add X-Original-URL: /invalid. Confirm a not-found response.
+Change the header to /admin to load the panel.
+Add ?username=carlos to the request line and set the header to /admin/delete. The lab is solved.
+
+=========================
+WHAT THIS SCRIPT DOES
+=========================
+
+* It asks for the lab URL.
+* It requests the allowed path / with the header X-Original-URL set to /admin/delete.
+* It passes username=carlos as a query parameter on the real request.
+* It prints the status. The lab banner confirms the solve.
+
+=============================
+WHY THIS HAPPENS
+=============================
+
+The access check runs on one interpretation of the request, and the routing runs on another.
+Any header that changes the routed path can bypass a check that only looks at the original path.
+
+=============================
+HOW TO PREVENT THIS
+=============================
+
+Enforce access control in the application itself, on the path it actually routes to, not only at the front end.
+Ignore or strip rewrite headers such as X-Original-URL and X-Rewrite-URL at the edge.
+Make the front end and back end agree on how a request is parsed, and test them together.
+
+=============================
+ KEY POINTS TO REMEMBER
+=============================
+A front-end block is only effective if the back end routes the same way.
+Rewrite headers can move a request past path-based controls.
+Test access controls by changing the path in as many places as the stack accepts.
