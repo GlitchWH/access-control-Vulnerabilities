@@ -1,1 +1,76 @@
+==================================================
+Access Control Lab 11: Method-Based Access Control Can Be Circumvented
+==================================================
 
+=======================
+WHAT THIS LAB IS ABOUT
+=======================
+
+The admin panel lets an administrator promote a user. The access check only applies to POST requests.
+Sending the same promotion as a GET request skips the check, so a normal user can promote themselves.
+
+Goal: log in as wiener and promote yourself to administrator.
+
+==============================
+HOW THE WEBSITE NORMALLY WORKS
+==============================
+
+An administrator logs in, opens the admin panel, and promotes a user with a POST request.
+The server checks that the requester is an administrator before making the change.
+
+=======================
+ WHAT IS THE PROBLEM
+=======================
+
+The access check covers only the POST method. The same promotion action also accepts GET, and GET skips the check.
+Any logged-in user can promote themselves by changing the method.
+
+===========================
+THREE THINGS TO UNDERSTAND
+===========================
+
+HTTP method: The verb in a request line, such as GET or POST. Access rules must cover every method the server accepts.
+Method-based access control: Checks tied to one verb, which leave the others open.
+Unexpected methods: Sending a non-standard verb such as POSTX can show how the server handles unknown methods.
+
+======================================
+THE ATTACK
+======================================
+
+Log in as administrator and promote carlos, capturing the POST request in Repeater.
+Send the same request with a non-admin session. It returns Unauthorized.
+Change the method to GET and set the username parameter to wiener, using the non-admin session cookie.
+The promotion is accepted, and wiener becomes an administrator.
+
+============================
+HOW TO SOLVE IT MANUALLY
+============================
+
+Log in as administrator:admin in the main browser, open the admin panel, and promote carlos with Burp running.
+Send that POST request to Repeater.
+Open a private window, log in as wiener:peter, and copy wiener's session cookie.
+In Repeater, replace the admin session cookie with wiener's, and change the username parameter from carlos to wiener.
+Right-click the request and choose Change request method to switch it to GET, then send it. You should see success.
+Reload the admin panel as wiener. The lab is solved.
+
+=========================
+WHY THIS HAPPENS
+=========================
+
+The application applies its authorisation check to POST only, and the action handler accepts GET as well.
+Access control written around one method leaves every other method open.
+
+=============================
+HOW TO PREVENT THIS
+=============================
+
+Enforce authorisation inside the action itself, for every method, not on the verb.
+Accept only the methods an endpoint needs, and reject the rest.
+Test each privileged endpoint with every HTTP method, not only the one the browser uses.
+
+=============================
+ KEY POINTS TO REMEMBER
+=============================
+Method-specific access checks can be bypassed by using another method.
+Authorisation belongs in the action, not in the request type.
+Test privileged actions across all methods the server accepts.
