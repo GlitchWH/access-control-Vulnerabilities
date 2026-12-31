@@ -1,1 +1,86 @@
+==================================================
+Access Control Lab 12: Multi-Step Process with No Access Control on One Step
+==================================================
 
+=======================
+WHAT THIS LAB IS ABOUT
+=======================
+
+The admin panel changes a user's role in two steps. The first step asks for a confirmation, and the second step performs the change.
+Only the first step checks that the requester is an administrator. The confirmation step has no access check.
+
+Goal: log in as wiener and promote yourself to administrator.
+
+==============================
+HOW THE WEBSITE NORMALLY WORKS
+==============================
+
+An administrator opens the admin panel, chooses a user, and selects an upgrade. The panel then asks for confirmation.
+Once confirmed, the server changes the user's role.
+
+=======================
+ WHAT IS THE PROBLEM
+=======================
+
+The server checks access on the first step only. The confirmation request is accepted from any logged-in user.
+Because the second step trusts the username it receives, a normal user can complete the promotion for their own account.
+
+===========================
+THREE THINGS TO UNDERSTAND
+===========================
+
+Multi-step process: A workflow split into several requests. Each step must be protected, not only the first.
+Confirmation step: The request that actually makes the change. It must check the requester's permissions too.
+Trusted parameters: The username sent in the confirmation step decides whose role changes, and the server does not check it.
+
+======================================
+THE ATTACK
+======================================
+
+Log in as administrator and start promoting carlos. The confirmation request looks like:
+
+POST /admin-roles
+action=upgrade&confirmed=true&username=carlos
+
+Replay the same request with wiener's session and username=wiener.
+The server applies the change, and wiener becomes an administrator.
+
+============================
+HOW TO SOLVE IT MANUALLY
+============================
+
+Log in as administrator:admin, open the admin panel, and promote carlos with Burp running.
+Send the confirmation POST request to Repeater.
+Open a private window, log in as wiener:peter, and copy wiener's session cookie.
+In Repeater, replace the admin session cookie with wiener's, change username from carlos to wiener, and send it.
+Reload the admin panel as wiener. The lab is solved.
+
+=========================
+WHAT THIS SCRIPT DOES
+=========================
+
+* It logs in as wiener, using the CSRF token from the login page when one is present.
+* It sends the confirmation request with action=upgrade, confirmed=true, and username=wiener.
+* It prints the status. The lab banner confirms the solve.
+
+=============================
+WHY THIS HAPPENS
+=============================
+
+Access control was added to the first step of the workflow but not to the step that makes the change.
+Any user who can reach the second step can perform the privileged action directly.
+
+=============================
+HOW TO PREVENT THIS
+=============================
+
+Enforce authorisation on every step of a multi-step process, especially the final one that changes data.
+Check that the requester is allowed to act on the target user, not only that they reached the step.
+Keep workflow state on the server, so a step cannot be completed without the earlier steps and checks.
+
+=============================
+ KEY POINTS TO REMEMBER
+=============================
+Securing only the entry point of a workflow leaves its later steps open.
+Every state-changing request needs its own authorisation check.
+Never trust a target identifier sent by the client in a privileged step.
