@@ -1,1 +1,83 @@
+==================================================
+Access Control Lab 13: Referer-Based Access Control
+==================================================
 
+=======================
+WHAT THIS LAB IS ABOUT
+=======================
+
+The admin panel controls access to its functions by checking the Referer header of each request.
+A request that arrives from an admin page is allowed. A request with no Referer is refused.
+The Referer header is set by the client, so it can be anything the attacker chooses.
+
+Goal: log in as wiener and promote yourself to administrator.
+
+==============================
+HOW THE WEBSITE NORMALLY WORKS
+==============================
+
+An administrator uses the admin panel. Clicking a promote button sends a request whose Referer points to the admin page.
+The server allows the action because the request appears to come from inside the admin panel.
+
+=======================
+ WHAT IS THE PROBLEM
+=======================
+
+The check trusts the Referer header, which the client controls. A request can claim to come from the admin page without doing so.
+A normal user can therefore trigger the promotion by sending the expected Referer.
+
+===========================
+THREE THINGS TO UNDERSTAND
+===========================
+
+Referer header: Tells the server which page the request came from. Browsers set it, but any client can send any value.
+Referer-based access control: Using that header as a gate. It is not authentication and gives no real protection.
+Direct request: Typing the promotion URL into a browser or Repeater, without the admin page, sends no Referer unless one is added.
+
+======================================
+THE ATTACK
+======================================
+
+Log in as wiener and request /admin-roles?username=wiener&action=upgrade with no Referer. It is refused.
+Add a Referer header pointing at the admin panel. The server accepts the request and promotes wiener.
+
+============================
+HOW TO SOLVE IT MANUALLY
+============================
+
+Log in as administrator:admin, promote carlos, and send the request to Repeater.
+Open a private window, log in as wiener:peter, and copy wiener's session cookie.
+Browse to /admin-roles?username=carlos&action=upgrade and see it refused because there is no Referer.
+In Repeater, put wiener's cookie in the request, change the username to wiener, and send it.
+Reload the admin panel as wiener. The lab is solved.
+
+=========================
+WHAT THIS SCRIPT DOES
+=========================
+
+* It logs in as wiener, using the CSRF token from the login page when one is present.
+* It sends the promotion request with username=wiener and action=upgrade.
+* It adds a Referer header that points to the admin panel, which the check accepts.
+* It prints the status. The lab banner confirms the solve.
+
+=============================
+WHY THIS HAPPENS
+=============================
+
+The application uses a client-supplied header to decide whether an admin action is allowed.
+Because the header is set by the client, an attacker can copy the expected value and pass the check.
+
+=============================
+HOW TO PREVENT THIS
+=============================
+
+Enforce authorisation on the server using the session's role, not the Referer header.
+Use the Referer only as a weak signal for logging, never as an access control.
+Require the admin role on every privileged action, whatever headers the request carries.
+
+=============================
+ KEY POINTS TO REMEMBER
+=============================
+Referer is set by the client and cannot prove where a request came from.
+Access control must depend on the authenticated user's role.
+Test privileged actions with and without the Referer header.
